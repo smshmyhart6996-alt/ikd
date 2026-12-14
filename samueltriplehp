@@ -1,0 +1,125 @@
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Interfaz principal (botón OFF/ON + "samuel hpta")
+local controlGui = Instance.new("ScreenGui")
+controlGui.Name = "ControlGui"
+controlGui.ResetOnSpawn = false
+controlGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+controlGui.Parent = playerGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 100)
+frame.Position = UDim2.new(0, 12, 0, 12)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BorderSizePixel = 2
+frame.Active = true
+frame.Draggable = true
+frame.Parent = controlGui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0.45, 0)
+title.BackgroundTransparency = 1
+title.Text = "samuel hpta"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Font = Enum.Font.SourceSansBold
+title.Parent = frame
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0.8, 0, 0.4, 0)
+button.Position = UDim2.new(0.1, 0, 0.5, 0)
+button.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+button.Text = "OFF"
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.TextScaled = true
+button.Font = Enum.Font.SourceSansBold
+button.Parent = frame
+
+-- Pantalla completa bloqueante
+local overlayGui = Instance.new("ScreenGui")
+overlayGui.Name = "FullScreenOverlay"
+overlayGui.ResetOnSpawn = false
+overlayGui.IgnoreGuiInset = true
+overlayGui.DisplayOrder = 999999
+overlayGui.Enabled = false
+overlayGui.Parent = playerGui
+
+local blocker = Instance.new("TextButton")
+blocker.Size = UDim2.new(1, 0, 1, 0)
+blocker.Position = UDim2.new(0, 0, 0, 0)
+blocker.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+blocker.BackgroundTransparency = 0
+blocker.Text = ""
+blocker.AutoButtonColor = false
+blocker.Modal = true
+blocker.Active = true
+blocker.ZIndex = 100
+blocker.Parent = overlayGui
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(0.85, 0, 0.2, 0)
+statusLabel.Position = UDim2.new(0.075, 0, 0.4, 0)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Robando contraseña.."
+statusLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+statusLabel.TextScaled = true
+statusLabel.Font = Enum.Font.Code
+statusLabel.ZIndex = 101
+statusLabel.Parent = blocker
+
+local active = false
+local loopRunning = false
+
+local function setOverlayState(state)
+	active = state
+	if active then
+		button.Text = "ON"
+		button.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+		overlayGui.Enabled = true
+
+		if not loopRunning then
+			loopRunning = true
+			task.spawn(function()
+				local toggleText = false
+				while active do
+					toggleText = not toggleText
+					statusLabel.Text = toggleText and "Robando contraseña.." or "Robando correo.."
+					task.wait(1.2)
+				end
+				loopRunning = false
+			end)
+		end
+	else
+		button.Text = "OFF"
+		button.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		overlayGui.Enabled = false
+	end
+end
+
+local function toggleState()
+	setOverlayState(not active)
+end
+
+button.MouseButton1Click:Connect(toggleState)
+
+-- Comando en chat nuevo (TextChatService)
+TextChatService.MessageReceived:Connect(function(textChatMessage)
+	local source = textChatMessage.TextSource
+	if source and source.UserId == player.UserId then
+		local msg = string.lower(textChatMessage.Text)
+		if msg == "/fly" or msg == "fly" or msg == "!fly" or msg == "/prank" then
+			toggleState()
+		end
+	end
+end)
+
+-- Compatibilidad con chat heredado
+player.Chatted:Connect(function(msg)
+	local lowerMsg = string.lower(msg)
+	if lowerMsg == "/fly" or lowerMsg == "fly" or lowerMsg == "!fly" or lowerMsg == "/prank" then
+		toggleState()
+	end
+end)
