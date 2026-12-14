@@ -1,0 +1,129 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Interfaz (ScreenGui)
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FlyGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 100)
+frame.Position = UDim2.new(0.5, -100, 0.2, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 2
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0.45, 0)
+title.BackgroundTransparency = 1
+title.Text = "samuel hpta"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Font = Enum.Font.SourceSansBold
+title.Parent = frame
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0.8, 0, 0.4, 0)
+button.Position = UDim2.new(0.1, 0, 0.5, 0)
+button.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+button.Text = "OFF"
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.TextScaled = true
+button.Font = Enum.Font.SourceSansBold
+button.Parent = frame
+
+-- Estado de vuelo (alta velocidad)
+local flying = false
+local flySpeed = 220
+local bodyVelocity = nil
+local bodyGyro = nil
+local flyConnection = nil
+
+local function stopFlying()
+	flying = false
+	button.Text = "OFF"
+	button.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+
+	if flyConnection then
+		flyConnection:Disconnect()
+		flyConnection = nil
+	end
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+	if bodyGyro then
+		bodyGyro:Destroy()
+		bodyGyro = nil
+	end
+end
+
+local function startFlying()
+	local character = player.Character or player.CharacterAdded:Wait()
+	local hrp = character:WaitForChild("HumanoidRootPart")
+	local camera = workspace.CurrentCamera
+
+	flying = true
+	button.Text = "ON"
+	button.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+
+	bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+	bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+	bodyVelocity.Parent = hrp
+
+	bodyGyro = Instance.new("BodyGyro")
+	bodyGyro.MaxTorque = Vector3.new(1e7, 1e7, 1e7)
+	bodyGyro.CFrame = camera.CFrame
+	bodyGyro.Parent = hrp
+
+	flyConnection = RunService.RenderStepped:Connect(function()
+		if not flying or not hrp or not hrp.Parent then
+			stopFlying()
+			return
+		end
+		bodyGyro.CFrame = camera.CFrame
+		bodyVelocity.Velocity = camera.CFrame.LookVector * flySpeed
+	end)
+end
+
+local function toggleFly()
+	if flying then
+		stopFlying()
+	else
+		startFlying()
+	end
+end
+
+-- Click en botón OFF/ON
+button.MouseButton1Click:Connect(toggleFly)
+
+-- Comando en chat nuevo (TextChatService)
+TextChatService.MessageReceived:Connect(function(textChatMessage)
+	local source = textChatMessage.TextSource
+	if source and source.UserId == player.UserId then
+		local msg = string.lower(textChatMessage.Text)
+		if msg == "/fly" or msg == "fly" or msg == "!fly" then
+			toggleFly()
+		end
+	end
+end)
+
+-- Compatibilidad con chat heredado (LegacyChatService)
+player.Chatted:Connect(function(msg)
+	local lowerMsg = string.lower(msg)
+	if lowerMsg == "/fly" or lowerMsg == "fly" or lowerMsg == "!fly" then
+		toggleFly()
+	end
+end)
+
+-- Apagar al reaparecer
+player.CharacterAdded:Connect(function()
+	stopFlying()
+end)
